@@ -1,7 +1,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header
   class="site-header"
-  [class.is-solid]="scrolled() || !overImage() || toursOpen()"
+  [class.is-solid]="solid()"
+  [style.--p]="solidity()"
   [class.menu-open]="menuOpen()"
 >
   <div class="container bar">

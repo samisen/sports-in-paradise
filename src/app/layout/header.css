@@ -9,21 +9,27 @@
 /* ---------- bar ---------- */
 
 .site-header {
+  /* --p runs from 0 (transparent, over a photo) to 1 (sand), with the scroll */
+  --p: 1;
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
   height: var(--header-h);
-  color: #fff;
-  border-bottom: 1px solid transparent;
+  color: color-mix(in srgb, var(--navy) calc(var(--p) * 100%), #fff);
+  background-color: color-mix(in srgb, var(--sand) calc(var(--p) * 100%), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--beige) calc(var(--p) * 100%), transparent);
+  /* short easing smooths the steps between scroll frames */
+  transition: color .25s linear, background-color .25s linear, border-color .25s linear;
+}
+/* the dark gradient that keeps white text legible over a photo, fading out */
+.site-header::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, rgba(14, 34, 51, .45), rgba(14, 34, 51, 0));
-  transition: background-color .5s var(--ease), color .5s var(--ease), border-color .5s var(--ease);
+  opacity: calc(1 - var(--p));
+  transition: opacity .25s linear;
 }
-.site-header.is-solid {
-  color: var(--navy);
-  background: var(--sand);
-  border-bottom-color: var(--beige);
-}
-.site-header.menu-open { color: #fff; background: var(--navy); border-bottom-color: transparent; }
+.site-header.menu-open { color: #fff; background-color: var(--navy); border-bottom-color: transparent; }
+.site-header.menu-open::before { opacity: 0; }
 
 .bar { height: 100%; display: flex; align-items: center; gap: 24px; }
 
@@ -102,9 +108,13 @@
   font-size: 11.5px; letter-spacing: .24em; text-transform: uppercase;
   transition: background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease);
 }
-.enquire:hover { background: #fff; color: var(--navy); border-color: #fff; }
-.is-solid:not(.menu-open) .enquire { background: var(--jungle); border-color: var(--jungle); color: #fff; }
-.is-solid:not(.menu-open) .enquire:hover { background: var(--jungle-deep); border-color: var(--jungle-deep); }
+.site-header:not(.is-solid) .enquire:hover { background-color: #fff; color: var(--navy); border-color: #fff; }
+.site-header:not(.menu-open) .enquire {
+  background-color: color-mix(in srgb, var(--jungle) calc(var(--p) * 100%), transparent);
+  border-color: color-mix(in srgb, var(--jungle) calc(var(--p) * 100%), currentColor);
+  color: #fff;
+}
+.is-solid:not(.menu-open) .enquire:hover { background-color: var(--jungle-deep); border-color: var(--jungle-deep); }
 @media (min-width: 768px) { .enquire { display: inline-block; } }
 
 .menu-btn {

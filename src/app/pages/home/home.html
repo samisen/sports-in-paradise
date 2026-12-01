@@ -5,13 +5,13 @@
 
   <div class="container hero-inner">
     <h1 class="hero-title">
-      @for (line of headline; track line; let last = $last) {
+      @for (line of home.heroHeadline; track $index; let last = $last) {
         <span class="hl" [class.is-em]="last">{{ line }}</span>
       }
     </h1>
-    <p class="hero-sub">Hosted sports and wellness trips in Bali</p>
+    <p class="hero-sub">{{ home.heroSub }}</p>
     <div class="hero-actions">
-      <a class="btn btn-light" routerLink="/" fragment="experiences">Discover the experiences</a>
+      <a class="btn btn-light" routerLink="/" fragment="experiences">{{ home.heroButton }}</a>
       <a class="btn btn-ghost" routerLink="/enquire">Enquire</a>
     </div>
   </div>
@@ -21,23 +21,25 @@
 
 <!-- ============ SIGNATURE ============ -->
 <section class="signature" id="signature">
-  <p appReveal>Train <i>·</i> Play <i>·</i> Discover <i>·</i> Connect</p>
+  <p appReveal>
+    @for (w of signatureWords(); track $index; let last = $last) { {{ w }}@if (!last) { <i>·</i> } }
+  </p>
 </section>
 
 <!-- ============ THE FIVE EXPERIENCES ============ -->
 <section class="section experiences" id="experiences">
   <div class="container">
     <div class="head" appReveal>
-      <p class="eyebrow">The experiences</p>
-      <h2 class="display">Five experiences</h2>
-      <p class="lede">Every trip is hosted from airport to farewell, for small groups matched by level.</p>
+      <p class="eyebrow">{{ home.experiencesEyebrow }}</p>
+      <h2 class="display">{{ home.experiencesHeading }}</h2>
+      <p class="lede">{{ home.experiencesLede }}</p>
     </div>
 
     <div class="exp-grid">
       @for (e of experiences; track e.id; let i = $index) {
-        <a class="exp" [routerLink]="e.link" [appReveal]="(i % 3) * 90">
+        <a class="exp" [routerLink]="e.link" [appReveal]="i * 80">
           <span class="exp-photo">
-            <app-photo [photo]="e.photo" [sizes]="i < 2 ? '(min-width: 1040px) 50vw, (min-width: 700px) 50vw, 100vw' : '(min-width: 1040px) 33vw, (min-width: 700px) 50vw, 100vw'" />
+            <app-photo [photo]="e.photo" sizes="(min-width: 1180px) 20vw, (min-width: 900px) 33vw, (min-width: 620px) 50vw, 100vw" />
           </span>
           <span class="exp-no">{{ e.no }}</span>
           <span class="exp-name">{{ e.name }}</span>
@@ -54,11 +56,11 @@
 <section class="section section-white">
   <div class="container diff">
     <div class="diff-head" appReveal>
-      <p class="eyebrow">What makes us different</p>
-      <h2 class="display">Not a package.<br /><em>A journey.</em></h2>
+      <p class="eyebrow">{{ home.differentEyebrow }}</p>
+      <h2 class="display">{{ home.differentHeading }}<br /><em>{{ home.differentEmphasis }}</em></h2>
     </div>
     <ul class="diff-list">
-      @for (d of differentiators; track d.title; let i = $index) {
+      @for (d of home.differentiators; track $index; let i = $index) {
         <li [appReveal]="i * 80">
           <h3>{{ d.title }}</h3>
           <p>{{ d.text }}</p>
@@ -75,11 +77,11 @@
   </span>
   <div class="ls-body">
     <div appReveal>
-      <p class="eyebrow">The Bali lifestyle</p>
-      <h2 class="display">Between games,<br /><em>the island.</em></h2>
+      <p class="eyebrow">{{ home.lifestyleEyebrow }}</p>
+      <h2 class="display">{{ home.lifestyleHeading }}<br /><em>{{ home.lifestyleEmphasis }}</em></h2>
     </div>
     <dl class="ls-rows">
-      @for (r of lifestyle; track r.time; let i = $index) {
+      @for (r of home.lifestyle; track $index; let i = $index) {
         <div [appReveal]="i * 80">
           <dt>{{ r.time }}</dt>
           <dd>{{ r.text }}</dd>

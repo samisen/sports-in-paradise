@@ -1,5 +1,7 @@
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { IMAGE_LOADER, ImageLoaderConfig, registerLocaleData } from '@angular/common';
@@ -29,6 +31,7 @@ import {
 
 import { routes } from './app.routes';
 import { SiteTitleStrategy } from './core/site/title.strategy';
+import { ContentService } from './core/cms/content.service';
 
 registerLocaleData(en);
 
@@ -53,6 +56,8 @@ const icons = [
  * where the browser accepts them.
  */
 function unsplashLoader(config: ImageLoaderConfig): string {
+  // photos added in the admin panel can be any address (Supabase storage, a CDN)
+  if (/^https?:\/\//.test(config.src)) return config.src;
   const q = (config.loaderParams?.['quality'] as number | undefined) ?? 70;
   const width = config.width ? `&w=${config.width}` : '';
   return `https://images.unsplash.com/${config.src}?auto=format&fit=crop&q=${q}${width}`;
@@ -61,6 +66,8 @@ function unsplashLoader(config: ImageLoaderConfig): string {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // the admin panel's saved edits are applied before the first page renders
+    provideAppInitializer(() => inject(ContentService).init()),
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),

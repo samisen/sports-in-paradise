@@ -11,6 +11,7 @@ import { BRAND, whatsappLink } from '../core/brand';
 import { MONTHS } from '../core/content/island';
 import { TOURS, tourById } from '../core/content/tours';
 import { OrganiserService } from '../core/organiser.service';
+import { AnalyticsService } from '../core/analytics/analytics.service';
 
 /**
  * One enquiry form, four shapes:
@@ -245,6 +246,7 @@ export type EnquiryMode = 'general' | 'tour' | 'group' | 'waitlist';
 export class EnquiryFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   readonly organiser = inject(OrganiserService);
+  private readonly analytics = inject(AnalyticsService);
   readonly brand = BRAND;
 
   readonly mode = input<EnquiryMode>('general');
@@ -332,6 +334,8 @@ export class EnquiryFormComponent implements OnInit {
       v.note && `\n${v.note}`,
     ].filter(Boolean);
     this.summary.set(lines.join('\n'));
+    // counted without any personal details: only the kind of enquiry and the tour
+    this.analytics.track('enquiry_submit', { mode: this.mode(), tour: v.tour || 'none' });
     this.firstName.set(v.name.trim().split(/\s+/)[0]);
     this.sent.set(true);
   }

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { filter, map, startWith } from 'rxjs/operators';
+import { AnalyticsService } from './core/analytics/analytics.service';
 import { HeaderComponent } from './layout/header';
 import { FooterComponent } from './layout/footer';
 import { WhatsappFabComponent } from './shared/whatsapp-fab';
@@ -17,7 +19,19 @@ export class App {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
 
+  /** The admin panel has its own layout, without the site's header and footer. */
+  readonly isAdmin = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.startsWith('/admin')),
+      startWith(this.doc.location?.pathname.includes('/admin') ?? false),
+    ),
+    { initialValue: false },
+  );
+
   constructor() {
+    inject(AnalyticsService).start();
+
     /**
      * The router's own restoration runs on NavigationEnd, which is before a
      * lazy route's chunk has rendered. Until it does, the document is still

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map, startWith } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -11,6 +11,9 @@ interface NavItem {
   label: string;
   link: string;
 }
+
+/** Scroll distance over which the header fades from transparent to sand. */
+const FADE_PX = 220;
 
 /** Pages that open on a full-bleed image, where the header starts transparent. */
 const OVER_IMAGE = /^\/($|tours\/[a-z-]+$)/;
@@ -36,7 +39,9 @@ export class HeaderComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  readonly scrolled = signal(false);
+  /** 0 at the top of the page, 1 once FADE_PX has been scrolled. */
+  readonly scrollProgress = signal(0);
+  private frame = 0;
   readonly menuOpen = signal(false);
   readonly toursOpen = signal(false);
 
@@ -68,13 +73,32 @@ export class HeaderComponent {
     { initialValue: true },
   );
 
+  /**
+   * How "solid" the header is, from 0 (transparent over a photo) to 1 (sand
+   * with navy text). It follows the scroll position continuously, so the
+   * colours blend as you scroll rather than switching at a threshold.
+   */
+  readonly solidity = computed(() =>
+    !this.overImage() || this.toursOpen() ? 1 : this.scrollProgress(),
+  );
+  readonly solid = computed(() => this.solidity() > 0.85);
+
   constructor() {
     inject(ThemeService);
+    // a reload part way down the page starts with the right colours
+    afterNextRender(() => this.onScroll());
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.closeAll());
   }
 
   onScroll(): void {
-    this.scrolled.set((this.doc.defaultView?.scrollY ?? 0) > 40);
+    const win = this.doc.defaultView;
+    if (!win || this.frame) return;
+    this.frame = win.requestAnimationFrame(() => {
+      this.frame = 0;
+      const p = Math.min(1, Math.max(0, win.scrollY / FADE_PX));
+      // round so a scroll of a pixel or two does not re-render the header
+      this.scrollProgress.set(Math.round(p * 50) / 50);
+    });
   }
 
   onDocClick(e: Event): void {

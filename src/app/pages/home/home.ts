@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { BRAND } from '../../core/brand';
-import { DIFFERENTIATORS, HERO_HEADLINE, HERO_VIDEO, LIFESTYLE, SITE_PHOTOS } from '../../core/content/site';
+import { HOME, SITE_PHOTOS } from '../../core/content/site';
 import { TOURS, tourPath } from '../../core/content/tours';
 import { usd } from '../../core/format';
 import { SeoService } from '../../core/seo.service';
@@ -27,10 +27,11 @@ import { RevealDirective } from '../../shared/reveal.directive';
 export class HomePage {
   readonly brand = BRAND;
   readonly photos = SITE_PHOTOS;
-  readonly video = HERO_VIDEO;
-  readonly headline = HERO_HEADLINE;
-  readonly differentiators = DIFFERENTIATORS;
-  readonly lifestyle = LIFESTYLE;
+  readonly home = HOME;
+  readonly video = HOME.heroVideo ? { mp4: HOME.heroVideo } : null;
+
+  /** "Train · Play · Discover · Connect", split on the dots. */
+  readonly signatureWords = () => HOME.signature.split('·').map((w) => w.trim()).filter(Boolean);
 
   readonly experiences = TOURS.map((t, i) => ({
     id: t.id,

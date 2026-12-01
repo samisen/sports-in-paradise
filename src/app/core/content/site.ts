@@ -305,7 +305,7 @@ export const LEGAL: LegalDoc[] = [
     title: 'Cookie policy',
     summary: 'What this site stores on your device.',
     sections: [
-      { heading: 'What we store', text: 'This site stores only what it needs to work: an organiser code if you arrived through an organiser’s link. It sets no advertising or tracking cookies.' },
+      { heading: 'What we store', text: 'This site sets no cookies. It keeps an organiser code if you arrived through an organiser’s link, and counts visits anonymously: the pages seen, where the visit came from and the kind of device, with no name, email or IP address. If your browser sends Do Not Track or Global Privacy Control, the visit is not counted.' },
       { heading: 'Analytics', text: 'If we add analytics or advertising tools later, they will only run after you agree to them, and this page will list them.' },
     ],
   },
@@ -339,29 +339,49 @@ export const SITE_PHOTOS = {
 /* ------------------------------------------------------- home page copy --- */
 
 /**
- * The home hero video. The team will supply cinematic footage; until then
- * this is null and the hero shows the photographs in SITE_PHOTOS.hero. Keep
- * the file light (around 3 to 6 MB, 1080p, no sound): the first photograph
- * is its poster, so the page never waits for it.
+ * Every word on the home page, in one place, so the admin panel can edit it.
+ *
+ * `heroVideo` is the URL of the hero video (an .mp4). The team will supply
+ * cinematic footage; until then it is empty and the hero cross-fades the
+ * photographs in SITE_PHOTOS.hero. Keep the file light (around 3 to 6 MB,
+ * 1080p, no sound): the first photograph is its poster, so the page never
+ * waits for it.
  */
-export const HERO_VIDEO: { mp4: string; webm?: string } | null = null;
+export const HOME = {
+  heroVideo: '',
+  heroHeadline: ['Your sport.', 'Your people.', 'Your paradise.'],
+  heroSub: 'Hosted sports and wellness trips in Bali',
+  heroButton: 'Discover the experiences',
+  signature: 'Train · Play · Discover · Connect',
 
-export const HERO_HEADLINE = ['Your sport.', 'Your people.', 'Your paradise.'] as const;
+  experiencesEyebrow: 'The experiences',
+  experiencesHeading: 'Five experiences',
+  experiencesLede: 'Every trip is hosted from airport to farewell, for small groups matched by level.',
 
-/** "What makes us different", in the team's four points. */
-export const DIFFERENTIATORS = [
-  { title: 'Your host', text: 'One person looks after everything, from the airport to your last dinner. One chat, one contact.' },
-  { title: 'The thread', text: 'Every trip has a story — a cup, a path, a finale — and a reason to show up every day.' },
-  { title: 'Matched by level', text: 'Small groups, assessed on day two, so you always play with the right people.' },
-  { title: 'Local clubs and players', text: 'Bali’s own clubs, coaches and players, on court and at the table.' },
-] as const;
+  differentEyebrow: 'What makes us different',
+  differentHeading: 'Not a package.',
+  differentEmphasis: 'A journey.',
+  differentiators: [
+    { title: 'Your host', text: 'One person looks after everything, from the airport to your last dinner. One chat, one contact.' },
+    { title: 'The thread', text: 'Every trip has a story — a cup, a path, a finale — and a reason to show up every day.' },
+    { title: 'Matched by level', text: 'Small groups, assessed on day two, so you always play with the right people.' },
+    { title: 'Local clubs and players', text: 'Bali’s own clubs, coaches and players, on court and at the table.' },
+  ],
 
-/** "A glimpse of the Bali lifestyle". */
-export const LIFESTYLE = [
-  { time: 'Morning', text: 'Training, sunrise mobility, an ocean swim' },
-  { time: 'Afternoon', text: 'Temples, rice terraces, the coastline' },
-  { time: 'Evening', text: 'Massage, sunset, dinner with local players' },
-] as const;
+  lifestyleEyebrow: 'The Bali lifestyle',
+  lifestyleHeading: 'Between games,',
+  lifestyleEmphasis: 'the island.',
+  lifestyle: [
+    { time: 'Morning', text: 'Training, sunrise mobility, an ocean swim' },
+    { time: 'Afternoon', text: 'Temples, rice terraces, the coastline' },
+    { time: 'Evening', text: 'Massage, sunset, dinner with local players' },
+  ],
+
+  /** The closing enquiry section, on every page. */
+  closingHeading: 'Every trip starts with',
+  closingEmphasis: 'a conversation.',
+  closingLede: 'Tell us your sport, your group and your dates. We reply within 24 hours.',
+};
 
 /** "Meet your host". Names and photographs follow once the team confirms them. */
 export const HOST = {

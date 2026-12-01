@@ -75,6 +75,39 @@ content from the company:
 `{ tour: 'padel', start: '2027-05-03', placesTotal: 12, placesLeft: 12 }` and
 the departures page lists it with places left, filterable by tour and month.
 
+## Admin panel
+
+`/admin` (not linked from the site) has two parts:
+
+- **Content**: text, prices and photos for the home page, the five
+  experiences, the host section, contact details, booking terms and the FAQ.
+  The form for each section is generated from `core/cms/registry.ts`; to make
+  something else editable, add a field there.
+- **Statistics**: visits, page views, enquiries, WhatsApp taps, the path from
+  visit to enquiry, interest per experience, traffic sources, devices and how
+  far people scroll. Recorded by `core/analytics/analytics.service.ts` without
+  cookies or personal data; visitors with Do Not Track or Global Privacy
+  Control are not counted. A "Sample data" switch shows made-up visits for
+  demonstrations, labelled as such.
+
+How it is stored:
+
+| | Now (preview) | With Supabase |
+| --- | --- | --- |
+| Content changes | This browser only (`localStorage`) | Table `site_content`, read by every visitor at start-up |
+| Statistics | This browser's own visits only | Table `analytics_events`, every visitor |
+| Photos | Pick from the library or paste an address | Upload to the `site-photos` bucket |
+| Sign-in | None (nothing leaves the browser) | Supabase Auth, email and password |
+
+To connect Supabase: run `docs/supabase.sql` in the project's SQL editor, put
+the project URL and anon key in `core/backend/supabase.ts`, and create the
+team's users under Authentication. Until then, Export and Import on the
+Content page move changes between browsers as a JSON file.
+
+The content files in `core/content/` stay the defaults: saved changes are
+applied on top of them when the site starts, and "Reset to default" removes
+them.
+
 ## Still to come from the company
 
 Logo, colours, domain and social handles; founder names, photographs and final

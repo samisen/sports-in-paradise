@@ -97,31 +97,28 @@
 .experiences .head { padding-top: 56px; border-top: 1px solid var(--beige); }
 @media (min-width: 768px) { .experiences .head { padding-top: 88px; } }
 
-.exp-grid { display: grid; gap: 56px 24px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 700px) { .exp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1040px) {
-  .exp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 72px 32px; }
-  .exp-grid > :nth-child(-n+2) { grid-column: span 3; }
-  .exp-grid > :nth-child(n+3) { grid-column: span 2; }
-  .exp-grid > :nth-child(-n+2) .exp-photo { aspect-ratio: 5 / 4; }
-}
+.exp-grid { display: grid; gap: 48px 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 620px) { .exp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .exp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 24px; } }
+/* desktop: all five in one row, compact */
+@media (min-width: 1180px) { .exp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; } }
 
 .exp { display: flex; flex-direction: column; color: var(--ink); text-decoration: none; }
 .exp:hover { color: var(--ink); }
-.exp-photo { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--beige); }
+.exp-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--beige); }
 .exp-photo app-photo ::ng-deep img { transition: transform 1.6s var(--ease); }
 .exp:hover .exp-photo app-photo ::ng-deep img { transform: scale(1.045); }
-.exp-no { margin-top: 26px; font-size: 12px; letter-spacing: .2em; color: var(--ink-3); }
+.exp-no { margin-top: 20px; font-size: 12px; letter-spacing: .2em; color: var(--ink-3); }
 .exp-name {
   margin-top: 8px;
-  font-family: var(--font-display); font-size: 2rem; line-height: 1.12; color: var(--ink);
+  font-family: var(--font-display); font-size: 1.75rem; line-height: 1.15; color: var(--ink);
 }
-@media (min-width: 1040px) { .exp-name { font-size: 2.2rem; } }
-.exp-line { margin-top: 10px; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
-.exp-meta { margin-top: 14px; font-size: 14px; letter-spacing: .08em; color: var(--ink); }
+@media (min-width: 1180px) { .exp-name { font-size: 1.5rem; } }
+.exp-line { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.exp-meta { margin-top: 12px; font-size: 13px; letter-spacing: .08em; color: var(--ink); }
 .exp-go {
-  margin-top: 18px; display: inline-flex; align-items: center; gap: 10px;
-  font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--jungle);
+  margin-top: auto; padding-top: 16px; display: inline-flex; align-items: center; gap: 10px;
+  font-size: 11.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--jungle);
 }
 .exp-go nz-icon { transition: transform .4s var(--ease); }
 .exp:hover .exp-go nz-icon { transform: translateX(5px); }

@@ -1,4 +1,8 @@
-<app-header />
-<main id="main"><router-outlet /></main>
-<app-footer />
-<app-whatsapp-fab />
+@if (isAdmin()) {
+  <router-outlet />
+} @else {
+  <app-header />
+  <main id="main"><router-outlet /></main>
+  <app-footer />
+  <app-whatsapp-fab />
+}

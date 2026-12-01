@@ -41,6 +41,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/legal/legal').then((m) => m.LegalPage),
   },
 
+  {
+    path: 'admin',
+    title: 'Admin',
+    loadComponent: () => import('./pages/admin/admin-shell').then((m) => m.AdminShell),
+    children: [
+      { path: '', title: 'Statistics', loadComponent: () => import('./pages/admin/admin-dashboard').then((m) => m.AdminDashboard) },
+      { path: 'content', title: 'Content', loadComponent: () => import('./pages/admin/admin-content').then((m) => m.AdminContent) },
+      { path: 'content/:section', title: 'Edit content', loadComponent: () => import('./pages/admin/admin-editor').then((m) => m.AdminEditor) },
+    ],
+  },
+
   // old and guessable paths, kept pointing somewhere sensible
   { path: 'padel', redirectTo: 'tours/padel', pathMatch: 'full' },
   { path: 'golf', redirectTo: 'tours/golf', pathMatch: 'full' },

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BRAND, DEFAULT_WHATSAPP, whatsappLink } from '../core/brand';
+import { HOME } from '../core/content/site';
 import { RevealDirective } from './reveal.directive';
 
 /** The closing enquiry section on every page: navy, two clear ways in. */
@@ -48,9 +49,9 @@ import { RevealDirective } from './reveal.directive';
 export class CtaBandComponent {
   readonly brand = BRAND;
   readonly eyebrow = input('');
-  readonly heading = input('Every trip starts with');
-  readonly emphasis = input('a conversation.');
-  readonly lede = input('Tell us your sport, your group and your dates. We reply within 24 hours.');
+  readonly heading = input(HOME.closingHeading);
+  readonly emphasis = input(HOME.closingEmphasis);
+  readonly lede = input(HOME.closingLede);
   readonly whatsappMessage = input(DEFAULT_WHATSAPP);
   /** Preselects the tour on the enquiry page. */
   readonly tour = input<string | null>(null);

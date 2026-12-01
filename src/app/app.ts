@@ -7,10 +7,12 @@ import { AnalyticsService } from './core/analytics/analytics.service';
 import { HeaderComponent } from './layout/header';
 import { FooterComponent } from './layout/footer';
 import { WhatsappFabComponent } from './shared/whatsapp-fab';
+import { SiteGateComponent } from './shared/site-gate';
+import { DemoLockService } from './core/access/demo-lock.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, HeaderComponent, FooterComponent, WhatsappFabComponent],
+  imports: [RouterOutlet, HeaderComponent, FooterComponent, WhatsappFabComponent, SiteGateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -18,6 +20,8 @@ import { WhatsappFabComponent } from './shared/whatsapp-fab';
 export class App {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
+  /** The demo lock on the whole site; /admin has its own (see the admin shell). */
+  protected readonly lock = inject(DemoLockService);
 
   /** The admin panel has its own layout, without the site's header and footer. */
   readonly isAdmin = toSignal(

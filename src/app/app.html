@@ -1,8 +1,10 @@
 @if (isAdmin()) {
   <router-outlet />
-} @else {
+} @else if (lock.siteOpen()) {
   <app-header />
   <main id="main"><router-outlet /></main>
   <app-footer />
   <app-whatsapp-fab />
+} @else {
+  <app-site-gate />
 }

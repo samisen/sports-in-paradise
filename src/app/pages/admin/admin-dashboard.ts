@@ -2,32 +2,44 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { AnalyticsService } from '../../core/analytics/analytics.service';
-import { Report, Row, pageName, summarize } from '../../core/analytics/report';
+import { Report, duration, pageName, summarize } from '../../core/analytics/report';
 import { sampleEvents } from '../../core/analytics/sample';
 import { ANALYTICS_STORE } from '../../core/analytics/store';
 import { AnalyticsEvent } from '../../core/analytics/types';
 import { tourById } from '../../core/content/tours';
+import { BarListComponent } from './bar-list';
+import { HeatmapComponent } from './heatmap';
+import { VisitsComponent } from './visits';
 
 const RANGES = [7, 30, 90] as const;
 const DAY = 86_400_000;
+
+const TABS = [
+  { id: 'overview', label: 'Traffic' },
+  { id: 'behaviour', label: 'On the page' },
+  { id: 'actions', label: 'Actions and funnels' },
+  { id: 'heatmap', label: 'Click heatmap' },
+  { id: 'visits', label: 'Visits and routes' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 /** A round number at or above `v`, for the top of a chart's scale. */
 function niceMax(v: number): number {
   if (v <= 4) return 4;
   const p = 10 ** Math.floor(Math.log10(v));
-  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * p).find((n) => n >= v) ?? v);
+  return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * p).find((n) => n >= v) ?? v;
 }
 
-/** Visits, enquiries and what visitors look at: the site's own statistics. */
+/** The site's own statistics: traffic, behaviour, actions, a click heatmap and visits. */
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [DatePipe, DecimalPipe, NzIconModule],
+  imports: [DatePipe, DecimalPipe, NzIconModule, BarListComponent, HeatmapComponent, VisitsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head">
       <div>
         <h1>Statistics</h1>
-        <p>What visitors do on the site. Counted without cookies or personal details. Source: <strong>{{ sample() ? 'sample data' : store.label }}</strong></p>
+        <p>What visitors do on the site, counted without cookies or personal details. Source: <strong>{{ sample() ? 'sample data' : store.label }}</strong></p>
       </div>
       <div class="head-actions">
         <div class="seg" role="group" aria-label="Date range">
@@ -46,150 +58,184 @@ function niceMax(v: number): number {
       <p class="empty">No visits recorded in this range yet. @if (!store.shared) { In preview mode only this browser's visits are counted: open the site, look around, and come back. }</p>
     }
 
-    @let rep = r();
-    <section class="kpis">
-      <div class="kpi"><span class="k-label">Visits</span><span class="k-value">{{ rep.visits | number }}</span></div>
-      <div class="kpi"><span class="k-label">Page views</span><span class="k-value">{{ rep.pageViews | number }}</span><span class="k-sub">{{ rep.pagesPerVisit }} per visit</span></div>
-      <div class="kpi"><span class="k-label">Enquiries sent</span><span class="k-value">{{ rep.enquiries | number }}</span></div>
-      <div class="kpi"><span class="k-label">WhatsApp taps</span><span class="k-value">{{ rep.whatsapp | number }}</span></div>
-      <div class="kpi"><span class="k-label">Got in touch</span><span class="k-value">{{ rep.contactRate }}%</span><span class="k-sub">of visits</span></div>
-    </section>
+    <nav class="tabs" role="tablist">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" [class.is-on]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+      }
+    </nav>
 
-    <section class="panel">
-      <div class="panel-head">
-        <h2>Visits per day</h2>
-        <button class="link" type="button" (click)="asTable.set(!asTable())">{{ asTable() ? 'Show chart' : 'Show as table' }}</button>
-      </div>
-      @if (asTable()) {
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th class="num">Visits</th><th class="num">Page views</th></tr></thead>
-            <tbody>@for (d of rep.daily; track d.date) { <tr><td>{{ d.date | date: 'EEE d MMM' }}</td><td class="num">{{ d.visits }}</td><td class="num">{{ d.pageViews }}</td></tr> }</tbody>
-          </table>
-        </div>
-      } @else {
-        <div class="chart" (mouseleave)="hover.set(-1)">
-          <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" role="img" [attr.aria-label]="'Visits per day over the last ' + days() + ' days'">
-            @for (g of grid(); track g.v) {
-              <line class="grid" [attr.x1]="PL" [attr.x2]="W" [attr.y1]="g.y" [attr.y2]="g.y" />
-            }
-            @for (b of bars(); track b.date; let i = $index) {
-              <rect class="bar" [class.is-hover]="hover() === i" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="2" />
-              <rect class="hit" [attr.x]="b.x - b.gap / 2" y="0" [attr.width]="b.w + b.gap" [attr.height]="H - PB" (mouseenter)="hover.set(i)" />
-            }
-            <line class="axis" [attr.x1]="PL" [attr.x2]="W" [attr.y1]="H - PB" [attr.y2]="H - PB" />
-          </svg>
-          @for (g of grid(); track g.v) { <span class="y-label" [style.top.%]="(g.y / H) * 100">{{ g.v }}</span> }
-          <div class="x-labels">
-            @for (x of xLabels(); track x) { <span>{{ x | date: 'd MMM' }}</span> }
+    @let rep = r();
+    @switch (tab()) {
+      <!-- ================= TRAFFIC ================= -->
+      @case ('overview') {
+        <section class="kpis">
+          <div class="kpi"><span class="k-label">Visits</span><span class="k-value">{{ rep.visits | number }}</span><span class="k-sub">{{ rep.pagesPerVisit }} pages each</span></div>
+          <div class="kpi"><span class="k-label">Page views</span><span class="k-value">{{ rep.pageViews | number }}</span></div>
+          <div class="kpi"><span class="k-label">Average visit</span><span class="k-value">{{ dur(rep.avgVisitMs) }}</span><span class="k-sub">time the site was on screen</span></div>
+          <div class="kpi"><span class="k-label">Left after one page</span><span class="k-value">{{ rep.bounceRate }}%</span><span class="k-sub">bounce rate</span></div>
+          <div class="kpi"><span class="k-label">Got in touch</span><span class="k-value">{{ rep.contactRate }}%</span><span class="k-sub">{{ rep.enquiries }} enquiries · {{ rep.whatsapp }} WhatsApp</span></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Visits per day</h2>
+            <button class="link" type="button" (click)="asTable.set(!asTable())">{{ asTable() ? 'Show chart' : 'Show as table' }}</button>
           </div>
-          @if (hover() >= 0 && rep.daily[hover()]; as d) {
-            <div class="tip" [style.left.%]="tipLeft()">
-              <strong>{{ d.date | date: 'EEE d MMM' }}</strong>
-              <span>{{ d.visits }} visits · {{ d.pageViews }} page views</span>
+          @if (asTable()) {
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th class="num">Visits</th><th class="num">Page views</th></tr></thead>
+                <tbody>@for (d of rep.daily; track d.date) { <tr><td>{{ d.date | date: 'EEE d MMM' }}</td><td class="num">{{ d.visits }}</td><td class="num">{{ d.pageViews }}</td></tr> }</tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="chart" (mouseleave)="hover.set(-1)">
+              <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" role="img" [attr.aria-label]="'Visits per day over the last ' + days() + ' days'">
+                @for (g of grid(); track g.v) { <line class="grid" [attr.x1]="PL" [attr.x2]="W" [attr.y1]="g.y" [attr.y2]="g.y" /> }
+                @for (b of bars(); track b.date; let i = $index) {
+                  <rect class="bar" [class.is-hover]="hover() === i" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="2" />
+                  <rect class="hit" [attr.x]="b.x - b.gap / 2" y="0" [attr.width]="b.w + b.gap" [attr.height]="H - PB" (mouseenter)="hover.set(i)" />
+                }
+                <line class="axis" [attr.x1]="PL" [attr.x2]="W" [attr.y1]="H - PB" [attr.y2]="H - PB" />
+              </svg>
+              @for (g of grid(); track g.v) { <span class="y-label" [style.top.%]="(g.y / H) * 100">{{ g.v }}</span> }
+              <div class="x-labels">@for (x of xLabels(); track x) { <span>{{ x | date: 'd MMM' }}</span> }</div>
+              @if (hover() >= 0 && rep.daily[hover()]; as d) {
+                <div class="tip" [style.left.%]="tipLeft()">
+                  <strong>{{ d.date | date: 'EEE d MMM' }}</strong>
+                  <span>{{ d.visits }} visits · {{ d.pageViews }} page views</span>
+                </div>
+              }
             </div>
           }
+        </section>
+
+        <div class="panels-2">
+          <section class="panel">
+            <h2>Where visitors come from</h2>
+            <p class="panel-sub">First page of each visit. Add <code>?utm_source=…</code> to links you share to name them.</p>
+            <app-bar-list [rows]="rep.sources" empty="No visits yet" />
+          </section>
+          <section class="panel">
+            <h2>Where they are</h2>
+            <p class="panel-sub">From the visitor's time zone, not their IP address, so it is approximate.</p>
+            <app-bar-list [rows]="rep.locations" empty="No visits yet" />
+          </section>
+          <section class="panel">
+            <h2>Devices</h2>
+            <p class="panel-sub">Share of visits</p>
+            <app-bar-list [rows]="rep.devices" mode="share" [capitalize]="true" />
+          </section>
+          <section class="panel">
+            <h2>Latest activity</h2>
+            <ul class="activity">
+              @for (e of rep.recent; track $index) {
+                <li>
+                  <span class="a-time">{{ e.t | date: 'd MMM, HH:mm' }}</span>
+                  <span class="a-what">{{ describe(e) }}</span>
+                </li>
+              } @empty { <li class="none">Nothing yet</li> }
+            </ul>
+          </section>
         </div>
       }
-    </section>
 
-    <div class="panels-2">
-      <section class="panel">
-        <h2>From visit to enquiry</h2>
-        <p class="panel-sub">Visits that reached each step</p>
-        <ul class="bars">
-          @for (f of rep.funnel; track f.label) {
-            <li>
-              <span class="b-label">{{ f.label }}</span>
-              <span class="b-track"><span class="b-fill" [style.width.%]="share(f.value, rep.funnel[0].value)"></span></span>
-              <span class="b-value">{{ f.value | number }} <em>{{ share(f.value, rep.funnel[0].value) | number: '1.0-0' }}%</em></span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section class="panel">
-        <h2>Interest by experience</h2>
-        <p class="panel-sub">Views of each tour page</p>
-        <ul class="bars">
-          @for (t of rep.tours; track t.label) {
-            <li>
-              <span class="b-label">{{ t.label }}</span>
-              <span class="b-track"><span class="b-fill" [style.width.%]="share(t.value, max(rep.tours))"></span></span>
-              <span class="b-value">{{ t.value | number }}</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section class="panel">
-        <h2>Where visitors come from</h2>
-        <p class="panel-sub">First page of each visit. Add <code>?utm_source=…</code> to links you share to name them.</p>
-        <ul class="bars">
-          @for (s of rep.sources; track s.label) {
-            <li>
-              <span class="b-label">{{ s.label }}</span>
-              <span class="b-track"><span class="b-fill" [style.width.%]="share(s.value, max(rep.sources))"></span></span>
-              <span class="b-value">{{ s.value | number }}</span>
-            </li>
-          } @empty { <li class="none">No visits yet</li> }
-        </ul>
-      </section>
-
-      <section class="panel">
-        <h2>Devices</h2>
-        <p class="panel-sub">Share of visits</p>
-        <ul class="bars">
-          @for (d of rep.devices; track d.label) {
-            <li>
-              <span class="b-label cap">{{ d.label }}</span>
-              <span class="b-track"><span class="b-fill" [style.width.%]="share(d.value, total(rep.devices))"></span></span>
-              <span class="b-value">{{ share(d.value, total(rep.devices)) | number: '1.0-0' }}%</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section class="panel">
-        <h2>Most viewed pages</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Page</th><th class="num">Views</th></tr></thead>
-            <tbody>
-              @for (p of rep.pages; track p.label) { <tr><td>{{ p.label }}</td><td class="num">{{ p.value | number }}</td></tr> }
-              @empty { <tr><td colspan="2" class="none">No page views yet</td></tr> }
-            </tbody>
-          </table>
+      <!-- ================= ON THE PAGE ================= -->
+      @case ('behaviour') {
+        <section class="panel">
+          <h2>Pages</h2>
+          <p class="panel-sub">How long each page stays on screen, and how many visitors read it to three quarters of the way down.</p>
+          <div class="table-wrap tall">
+            <table>
+              <thead><tr><th>Page</th><th class="num">Views</th><th class="num">Average time</th><th class="num">Read to 75%</th></tr></thead>
+              <tbody>
+                @for (p of rep.pages; track p.path) {
+                  <tr>
+                    <td>{{ p.label }}</td>
+                    <td class="num">{{ p.views | number }}</td>
+                    <td class="num">{{ dur(p.avgMs) }}</td>
+                    <td class="num"><span class="cell-bar"><span [style.width.%]="p.read"></span></span>{{ p.read | number: '1.0-0' }}%</td>
+                  </tr>
+                } @empty { <tr><td colspan="4" class="none">No page views yet</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <div class="panels-2">
+          <section class="panel">
+            <h2>How far people read, all pages</h2>
+            <p class="panel-sub">Share of page views that scrolled this far down</p>
+            <app-bar-list [rows]="rep.scroll" mode="percent" />
+          </section>
+          <section class="panel">
+            <h2>Interest by experience</h2>
+            <p class="panel-sub">Views of each tour page</p>
+            <app-bar-list [rows]="rep.tours" />
+          </section>
         </div>
-      </section>
+      }
 
-      <section class="panel">
-        <h2>How far people read</h2>
-        <p class="panel-sub">Share of page views that scrolled this far down</p>
-        <ul class="bars">
-          @for (s of rep.scroll; track s.label) {
-            <li>
-              <span class="b-label">{{ s.label }} of the page</span>
-              <span class="b-track"><span class="b-fill" [style.width.%]="s.value"></span></span>
-              <span class="b-value">{{ s.value }}%</span>
-            </li>
-          }
-        </ul>
-      </section>
-    </div>
+      <!-- ================= ACTIONS AND FUNNELS ================= -->
+      @case ('actions') {
+        <div class="panels-2">
+          <section class="panel">
+            <h2>From visit to enquiry</h2>
+            <p class="panel-sub">Visits that reached each step</p>
+            <app-bar-list [rows]="rep.funnel" mode="count-share" />
+          </section>
+          <section class="panel">
+            <h2>Enquiries by experience</h2>
+            <p class="panel-sub">Which tour the enquiry form was sent about</p>
+            <app-bar-list [rows]="rep.enquiriesByTour" empty="No enquiries yet" />
+          </section>
+        </div>
 
-    <section class="panel">
-      <h2>Latest activity</h2>
-      <ul class="activity">
-        @for (e of rep.recent; track $index) {
-          <li>
-            <span class="a-time">{{ e.t | date: 'd MMM, HH:mm' }}</span>
-            <span class="a-what">{{ describe(e) }}</span>
-            <span class="a-page">{{ page(e.path) }}</span>
-          </li>
-        } @empty { <li class="none">Nothing yet</li> }
-      </ul>
-    </section>
+        <section class="panel">
+          <h2>Each experience, from page to enquiry</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Experience</th><th class="num">Visits to the page</th><th class="num">Clicked Enquire or WhatsApp there</th><th class="num">Enquiries sent</th><th class="num">Page to enquiry</th></tr></thead>
+              <tbody>
+                @for (t of rep.tourFunnels; track t.label) {
+                  <tr>
+                    <td>{{ t.label }}</td>
+                    <td class="num">{{ t.visits | number }}</td>
+                    <td class="num">{{ t.clicked | number }} <em class="muted">{{ share(t.clicked, t.visits) | number: '1.0-0' }}%</em></td>
+                    <td class="num">{{ t.enquiries | number }}</td>
+                    <td class="num">{{ share(t.enquiries, t.visits) | number: '1.0-1' }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Which buttons people use</h2>
+          <p class="panel-sub">Enquire and WhatsApp clicks, by where the button sits on the page</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Button</th><th class="num">Enquire</th><th class="num">WhatsApp</th><th class="num">Total</th></tr></thead>
+              <tbody>
+                @for (p of rep.places; track p.place) {
+                  <tr><td>{{ p.place }}</td><td class="num">{{ p.enquire | number }}</td><td class="num">{{ p.whatsapp | number }}</td><td class="num"><strong>{{ p.total | number }}</strong></td></tr>
+                } @empty { <tr><td colspan="4" class="none">No clicks yet</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @case ('heatmap') {
+        <section class="panel">
+          <app-heatmap [clicks]="rep.clicks" [sample]="sample()" />
+        </section>
+      }
+
+      @case ('visits') {
+        <app-visits [visits]="rep.visitList" [journeys]="rep.journeys" />
+      }
+    }
   `,
 })
 export class AdminDashboard {
@@ -197,6 +243,8 @@ export class AdminDashboard {
   private readonly analytics = inject(AnalyticsService);
 
   readonly ranges = RANGES;
+  readonly tabs = TABS;
+  readonly tab = signal<Tab>('overview');
   readonly days = signal<number>(30);
   readonly sample = signal(false);
   readonly asTable = signal(false);
@@ -243,17 +291,16 @@ export class AdminDashboard {
     this.events.set(await this.store.list(Date.now() - 91 * DAY));
   }
 
+  dur(ms: number): string { return ms ? duration(ms) : '—'; }
   share(v: number, of: number): number { return of ? (v / of) * 100 : 0; }
-  max(rows: Row[]): number { return Math.max(0, ...rows.map((r) => r.value)); }
-  total(rows: Row[]): number { return rows.reduce((a, r) => a + r.value, 0); }
-  page(path: string): string { return pageName(path); }
 
   describe(e: AnalyticsEvent): string {
+    const page = pageName(e.path);
     switch (e.type) {
-      case 'page_view': return e.source ? `New visit, from ${e.source}` : 'Viewed a page';
-      case 'enquire_click': return 'Clicked Enquire';
-      case 'whatsapp_click': return 'Opened WhatsApp';
-      case 'email_click': return 'Clicked the email address';
+      case 'page_view': return `New visit from ${e.source}, landed on ${page}`;
+      case 'enquire_click': return `Clicked Enquire on ${page}`;
+      case 'whatsapp_click': return `Opened WhatsApp from ${page}`;
+      case 'email_click': return `Clicked the email address on ${page}`;
       case 'enquiry_submit': {
         const t = tourById(String(e.data?.['tour'] ?? ''));
         return `Sent an enquiry${t ? ` about ${t.name}` : ''}`;

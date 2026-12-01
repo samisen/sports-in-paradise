@@ -83,12 +83,24 @@ the departures page lists it with places left, filterable by tour and month.
   experiences, the host section, contact details, booking terms and the FAQ.
   The form for each section is generated from `core/cms/registry.ts`; to make
   something else editable, add a field there.
-- **Statistics**: visits, page views, enquiries, WhatsApp taps, the path from
-  visit to enquiry, interest per experience, traffic sources, devices and how
-  far people scroll. Recorded by `core/analytics/analytics.service.ts` without
-  cookies or personal data; visitors with Do Not Track or Global Privacy
-  Control are not counted. A "Sample data" switch shows made-up visits for
-  demonstrations, labelled as such.
+- **Statistics**, in five tabs:
+  - *Traffic*: visits, page views, average visit length, bounce rate, contact
+    rate, visits per day, sources, approximate location (from the time zone,
+    not the IP address), devices, latest activity.
+  - *On the page*: each page's views, average time on screen and how many read
+    it to 75%; overall scroll depth; interest per experience.
+  - *Actions and funnels*: visit → experience → Enquire/WhatsApp → enquiry;
+    enquiries per experience; a funnel per experience; which buttons (header,
+    tour facts bar, sticky mobile bar, closing section…) get the clicks.
+  - *Click heatmap*: the real page in a preview frame, desktop or mobile, with
+    every click drawn in the section it landed in, and a most-clicked list.
+  - *Visits and routes*: the most common routes through the site, and each
+    recent visit step by step.
+
+  Recorded by `core/analytics/analytics.service.ts` without cookies or
+  personal data; visitors with Do Not Track or Global Privacy Control are not
+  counted. A "Sample data" switch shows made-up visits for demonstrations,
+  labelled as such.
 
 How it is stored:
 

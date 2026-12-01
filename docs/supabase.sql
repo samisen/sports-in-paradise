@@ -21,15 +21,18 @@ create policy "Admins can write the site content"
 
 -- -------------------------------------------------------------- analytics ---
 -- One row per event. No personal data: a random per-tab visit id, the page,
--- where the visit came from and the kind of device.
+-- where the visit came from, the kind of device, the time zone, and for the
+-- heatmap where on the page a click landed (as a share of that section).
 create table if not exists public.analytics_events (
   id bigint generated always as identity primary key,
   at timestamptz not null default now(),
-  type text not null check (type in ('page_view', 'enquire_click', 'whatsapp_click', 'email_click', 'enquiry_submit', 'scroll_depth')),
+  type text not null check (type in ('page_view', 'enquire_click', 'whatsapp_click', 'email_click', 'enquiry_submit', 'scroll_depth', 'page_time', 'click')),
   session text not null check (char_length(session) <= 40),
   path text not null check (char_length(path) <= 200),
   source text check (char_length(source) <= 80),
   device text check (device in ('mobile', 'tablet', 'desktop')),
+  -- the visitor's time zone, a rough location without an IP address
+  tz text check (char_length(tz) <= 60),
   data jsonb
 );
 

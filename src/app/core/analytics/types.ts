@@ -19,7 +19,16 @@ export type EventType =
   /** the enquiry form was sent */
   | 'enquiry_submit'
   /** how far down a page the visitor got: 25, 50, 75 or 100 */
-  | 'scroll_depth';
+  | 'scroll_depth'
+  /** time the page was visible, in ms (`data.ms`), sent when the visitor leaves it or hides the tab */
+  | 'page_time'
+  /**
+   * a click anywhere on the page, for the heatmap: `data.a` names the part of
+   * the page (`m3` = the page's fourth section, `h` header, `b` sticky bar,
+   * `f` footer), `data.rx`/`data.ry` the position inside it from 0 to 1, and
+   * `data.label` what was clicked
+   */
+  | 'click';
 
 export type Device = 'mobile' | 'tablet' | 'desktop';
 
@@ -33,6 +42,8 @@ export interface AnalyticsEvent {
   /** set on a visit's first page view */
   source?: string;
   device?: Device;
+  /** the visitor's time zone, on the first page view: a rough location without an IP address */
+  tz?: string;
   /** event details: the tour enquired about, the scroll depth, a link label */
   data?: Record<string, string | number>;
 }

@@ -15,7 +15,7 @@ export interface AnalyticsStore {
 
 const LOCAL_KEY = 'sip-stats';
 /** Enough for weeks of one person's browsing, small enough for localStorage. */
-const LOCAL_CAP = 5000;
+const LOCAL_CAP = 8000;
 
 /**
  * Keeps events in this browser. Until Supabase is connected the dashboard can
@@ -58,19 +58,19 @@ export class SupabaseAnalyticsStore implements AnalyticsStore {
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify(events.map((e) => ({
         at: new Date(e.t).toISOString(), type: e.type, session: e.s, path: e.path,
-        source: e.source ?? null, device: e.device ?? null, data: e.data ?? null,
+        source: e.source ?? null, device: e.device ?? null, tz: e.tz ?? null, data: e.data ?? null,
       }))),
     });
   }
 
   async list(since: number): Promise<AnalyticsEvent[]> {
-    type Row = { at: string; type: AnalyticsEvent['type']; session: string; path: string; source: string | null; device: AnalyticsEvent['device'] | null; data: AnalyticsEvent['data'] | null };
+    type Row = { at: string; type: AnalyticsEvent['type']; session: string; path: string; source: string | null; device: AnalyticsEvent['device'] | null; tz: string | null; data: AnalyticsEvent['data'] | null };
     const rows = await rest<Row[]>(
-      `analytics_events?select=at,type,session,path,source,device,data&at=gte.${new Date(since).toISOString()}&order=at.asc&limit=50000`,
+      `analytics_events?select=at,type,session,path,source,device,tz,data&at=gte.${new Date(since).toISOString()}&order=at.asc&limit=50000`,
     );
     return rows.map((r) => ({
       t: Date.parse(r.at), type: r.type, s: r.session, path: r.path,
-      source: r.source ?? undefined, device: r.device ?? undefined, data: r.data ?? undefined,
+      source: r.source ?? undefined, device: r.device ?? undefined, tz: r.tz ?? undefined, data: r.data ?? undefined,
     }));
   }
 }
